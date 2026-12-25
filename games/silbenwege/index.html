@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Silbenwege</title>
+  
+  
+  
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "ABeeZee", "Trebuchet MS", sans-serif; color: #17233d; background: #f4f8ff; }
+    .parent-area { background: #e8edf5; border-bottom: 1px solid #c9d2df; }
+    .parent-area details { max-width: 1180px; margin: auto; }
+    .parent-area summary { padding: 11px 18px; cursor: pointer; font-size: 14px; color: #3e4b61; }
+    .parent-solution { padding: 0 18px 16px; }
+    .parent-solution p { margin: 0 0 7px; font-size: 14px; }
+    .solution-words { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; list-style: none; }
+    .solution-word { display: flex; gap: 6px; padding: 5px 9px; border-radius: 6px; background: #fff; }
+    .solution-word span { color: #5b6575; font-size: 13px; }
+    form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding: 4px 18px 16px; }
+    label { display: grid; gap: 4px; font-size: 13px; }
+    input, select { padding: 7px; font: inherit; width: 80px; }
+    select { width: auto; }
+    label.progress { flex: 1 0 100%; min-width: 0; }
+    .progress-title { display: flex; gap: 18px; align-items: baseline; }
+    .slider-track { display: block; overflow-x: auto; padding: 3px 0 4px; }
+    .slider-inner { display: block; min-width: 980px; position: relative; }
+    .slider-inner::before {
+      content: ""; position: absolute; z-index: 0;
+      top: 10px;
+      left: calc(50% / 31);
+      right: calc(50% / 31);
+      height: 4px; border-radius: 2px;
+      background: linear-gradient(to right, #3787f5 0 var(--progress), #b8b8b8 var(--progress) 100%);
+    }
+    label.progress input[type="range"] {
+      appearance: none; -webkit-appearance: none;
+      position: relative; z-index: 1; display: block;
+      width: calc(100% - (100% / 31) + 16px);
+      height: 24px;
+      margin: 0 calc((50% / 31) - 8px);
+      padding: 0;
+      background: transparent;
+    }
+    label.progress input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px; border-radius: 2px; background: transparent;
+    }
+    label.progress input[type="range"]::-webkit-slider-thumb {
+      appearance: none; -webkit-appearance: none;
+      width: 16px; height: 16px; margin-top: -6px;
+      border: 0; border-radius: 50%; background: #3787f5;
+    }
+    label.progress input[type="range"]::-moz-range-track {
+      height: 4px; border: 0; border-radius: 2px; background: transparent;
+    }
+    label.progress input[type="range"]::-moz-range-thumb {
+      width: 16px; height: 16px; border: 0; border-radius: 50%; background: #3787f5;
+    }
+    label.option { display: flex; align-items: center; gap: 6px; padding-bottom: 8px; }
+    input[type="checkbox"] { width: auto; }
+    fieldset.options {
+      display: flex; gap: 12px; align-items: center; min-height: 46px;
+      margin: 0; padding: 4px 10px 7px; border: 1px solid #aaa; border-radius: 4px;
+    }
+    fieldset.options legend { padding: 0 4px; font-size: 13px; }
+    fieldset.options label { display: flex; align-items: center; gap: 5px; }
+    .consonant-order {
+      display: grid; grid-template-columns: repeat(31, minmax(0, 1fr));
+      width: 100%; margin: 0;
+    }
+    .consonant-order span {
+      min-width: 0; padding: 4px 1px; border: 1px solid #aaa; border-right: 0;
+      text-align: center; color: #777; background: #fff; font-size: 11px;
+    }
+    .consonant-order span:first-child { border-radius: 4px 0 0 4px; }
+    .consonant-order span:last-child { border-right: 1px solid #aaa; border-radius: 0 4px 4px 0; }
+    .consonant-order span.active { color: #111; border-color: #4d8b32; background: #dff2d5; font-weight: bold; }
+    button { font: inherit; cursor: pointer; }
+    .print-button { padding: 9px 14px; }
+    main { width: min(180mm, calc(100% - 32px)); margin: 22px auto; }
+    .mission-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    h1 { margin: 0; color: #253d7a; }
+    .new-mission {
+      flex: 0 0 auto; width: 52px; height: 52px; padding: 0; border: 0;
+      border-radius: 50%; background: #2f6fed; color: #fff; font-size: 30px;
+      line-height: 1; box-shadow: 0 4px 0 #1747aa;
+    }
+    .new-mission:hover { background: #245ecf; }
+    .new-mission:active { transform: translateY(2px); box-shadow: 0 2px 0 #1747aa; }
+    .new-mission:focus-visible, .cell:focus-visible { outline: 4px solid #ffbf47; outline-offset: 3px; }
+    .score {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 5px;
+      min-height: 40px; margin: 14px 0 14px; padding: 7px 12px;
+      border-radius: 16px; background: #fff; box-shadow: 0 2px 8px #b9c8df66;
+    }
+    .score.complete { box-shadow: 0 0 0 4px #80cf93; }
+    .star {
+      color: transparent; -webkit-text-stroke: 2px #8b98ad;
+      font-size: 27px; line-height: 1; transition: transform .25s ease, color .25s ease;
+    }
+    .star.found { color: var(--word-color); -webkit-text-stroke: 1px #526078; transform: scale(1.16) rotate(8deg); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+      width: min(180mm, 100%);
+      aspect-ratio: var(--cols) / var(--rows);
+      border-left: 1px solid #000;
+      border-top: 1px solid #000;
+    }
+    .cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      padding: 0;
+      color: #17233d;
+      background: #fff;
+      border: 0;
+      border-right: 1px solid #000;
+      border-bottom: 1px solid #000;
+      font-size: 22px;
+      transition: background .16s ease, transform .12s ease;
+    }
+    .cell:hover:not(.found) { background: #edf4ff; }
+    .cell.selected { background: #ffe89a; transform: scale(.91); }
+    .cell.found { background: var(--word-color); color: #101727; font-weight: bold; cursor: default; opacity: 1; }
+    .cell.wrong { animation: shake .22s linear; }
+    @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    .warning {
+      margin: 0 18px 14px; padding: 8px 10px; border-left: 4px solid #d49300;
+      background: #fff4d6; font-size: 14px;
+    }
+    @page { size: A4 portrait; margin: 15mm; }
+    @media print {
+      .parent-area, .new-mission { display: none; }
+      main { width: 100%; margin: 0; }
+      body { background: #fff; }
+      .score { box-shadow: none; }
+    }
+  #notice:not(:empty) {padding:8px 18px;background:#fff2c4}
+    .parent-area summary {padding-left:calc(var(--home-space) + 6px);min-height:var(--home-space);line-height:36px}
+    @media screen {
+      .parent-area:not(:has(details[open])) {position:sticky;top:0;z-index:10}
+      body:has(details[open]) #home-link {position:absolute}
+    }
+    .cell {min-width:0;font-size:min(22px,calc(40vw / var(--cols)))}
+    @media screen {
+      .grid {
+        margin-inline:auto;
+        width:min(100%, max(320px, (100dvh - 232px) * var(--cols) / var(--rows)));
+      }
+    }
+    @media print {.grid {max-height:225mm} .cell {font-size:17px}}
+  </style>
+</head>
+<body>
+  <aside class="parent-area" aria-label="Elternbereich">
+  <details>
+    <summary>⚙ Für Erwachsene: Mission einstellen</summary>
+  <form method="get" id="mission-settings">
+    <label class="progress">
+      <span class="progress-title"><strong>Olli</strong><span>Vokale: A E I O U</span></span>
+      <span class="slider-track">
+        <span class="slider-inner" style="--progress: 30.0000%">
+          <input name="consonants" id="consonants" type="range" min="1"
+            max="31" value="10">
+          <span class="consonant-order" id="consonant-order" aria-label="Olli-Konsonantenreihenfolge">
+            <span class="active">M</span><span class="active">L</span><span class="active">S</span><span class="active">T</span><span class="active">N</span><span class="active">W</span><span class="active">R</span><span class="active">D</span><span class="active">P</span><span class="active">F</span><span>H</span><span>B</span><span>CH</span><span>Z</span><span>K</span><span>SCH</span><span>G</span><span>J</span><span>SP</span><span>ST</span><span>C</span><span>V</span><span>CK</span><span>PF</span><span>TZ</span><span>NK</span><span>NG</span><span>CHS</span><span>Y</span><span>QU</span><span>X</span>
+          </span>
+        </span>
+      </span>
+    </label>
+    <label>Zeilen
+      <input name="rows" type="number" min="4" max="12" value="7">
+    </label>
+    <label>Spalten
+      <input name="columns" type="number" min="4" max="12" value="7">
+    </label>
+    <label>Wörter
+      <input name="words" type="number" min="1" max="20" value="8">
+    </label>
+    <label>Brandenburger Grundwortschatz
+      <select name="grade">
+        <option value="2" selected>Jahrgangsstufen 1/2</option>
+        <option value="4">bis Jahrgangsstufen 3/4</option>
+      </select>
+    </label>
+    <label>Wortart
+      <select name="word_type">
+        <option value="nouns" selected>nur Nomen</option>
+        <option value="all">alle Wörter</option>
+      </select>
+    </label>
+    <fieldset class="options">
+      <legend>Themenpakete (zusätzlich)</legend>
+      <label>
+        <input name="topic" type="checkbox" value="trees">
+        Bäume
+      </label>
+      <label>
+        <input name="topic" type="checkbox" value="traffic">
+        Verkehr
+      </label>
+    </fieldset>
+    <label class="option">
+      <input name="umlauts" type="checkbox" value="yes">
+      Umlaute (ä, ö, ü)
+    </label>
+    <label class="option">
+      <input name="diphthongs" type="checkbox" value="yes">
+      Mehrere Vokale je Silbe (au, ei, oi, ie, aa …)
+    </label>
+    <button class="print-button" type="button" onclick="window.print()">Drucken</button>
+  </form>
+  
+  <section class="parent-solution" aria-label="Lösung dieser Mission">
+    <p><strong>Suchwörter dieser Mission</strong></p>
+    <ul class="solution-words"></ul>
+  </section>
+  </details>
+    <div id="notice" role="status"></div>
+  </aside>
+  <main>
+    <div class="mission-header">
+      <h1>Silbenwege</h1>
+      <button class="new-mission" type="submit" form="mission-settings"
+        aria-label="Neue Mission" title="Neue Mission">→</button>
+    </div>
+    <div class="score" aria-label="Noch kein Wort von 8 gefunden"></div>
+    <p class="feedback sr-only" role="status" aria-live="polite">Wähle eine erste Silbe.</p>
+    <div class="grid" aria-label="Silbenraster"></div>
+  </main>
+  
+  <script type="module">
+    import { generate } from "./generator.mjs";
+    const slider = document.getElementById("consonants");
+    const sliderInner = slider.closest(".slider-inner");
+    const consonants = [...document.querySelectorAll("#consonant-order span")];
+    slider.addEventListener("input", () => {
+      const selected = Number(slider.value);
+      const progress = (selected - 1) / (Number(slider.max) - 1) * 100;
+      sliderInner.style.setProperty("--progress", progress + "%");
+      consonants.forEach((item, index) => item.classList.toggle("active", index < selected));
+    });
+    slider.addEventListener("change", () => slider.form.requestSubmit());
+    document.querySelectorAll('input[name="rows"], input[name="columns"], input[name="words"], input[name="umlauts"], input[name="diphthongs"], input[name="topic"], select[name="grade"], select[name="word_type"]').forEach(
+      option => option.addEventListener("change", () => option.form.requestSubmit())
+    );
+
+    const form = slider.form, key = 'silbenwege-settings';
+    const notice = document.querySelector('#notice');
+    const details = form.closest('details');
+    let audioContext;
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (saved) for (const field of form.elements) {
+        if (!field.name) continue;
+        if (field.name === 'topic') field.checked = saved.topics.includes(field.value);
+        else if (field.type === 'checkbox') field.checked = saved[field.name];
+        else field.value = saved[field.name];
+      }
+    } catch { form.reset(); }
+    form.addEventListener('submit', event => { event.preventDefault(); start(); });
+    if (!form.checkValidity() || !start()) { form.reset(); start(); }
+
+    function start() {
+      slider.dispatchEvent(new Event('input'));
+      const data = new FormData(form);
+      const options = {topics:data.getAll('topic'), word_type:data.get('word_type'),
+        umlauts:data.has('umlauts'), diphthongs:data.has('diphthongs')};
+      for (const k of ['consonants','rows','columns','words','grade']) options[k]=Number(data.get(k));
+      let maze;
+      try { maze = generate(options); }
+      catch (error) {
+        details.open = true;
+        notice.textContent = error.message;
+        return false;
+      }
+      try { localStorage.setItem(key,JSON.stringify(options)); } catch {}
+      details.open = false;
+      notice.textContent = maze.warning;
+      const {columns,rows} = options;
+      const grid = document.querySelector('.grid');
+      grid.style.setProperty('--cols',columns);
+      grid.style.setProperty('--rows',rows);
+      grid.replaceChildren(...maze.grid.map((text,i) => {
+        const b = document.createElement('button');
+        b.className='cell'; b.dataset.cell=i; b.textContent=text;
+        b.setAttribute('aria-label','Silbe '+text);
+        return b;
+      }));
+      document.querySelector('.solution-words').innerHTML=maze.solution.map(({word,parts}) =>
+        `<li class="solution-word"><strong>${word}</strong><span>${parts.join('–')}</span></li>`).join('');
+      const paths = maze.solution.map(word=>word.path);
+      const bar = document.querySelector('.score');
+      bar.classList.remove('complete');
+      bar.setAttribute('aria-label',`Noch kein Wort von ${paths.length} gefunden`);
+      bar.innerHTML='<span class="star" aria-hidden="true">★</span>'.repeat(paths.length);
+
+      const cells = [...document.querySelectorAll(".cell")];
+      const stars = [...document.querySelectorAll(".star")];
+      const score = document.querySelector(".score");
+      const feedback = document.querySelector(".feedback");
+      const found = new Set();
+
+      let selection = [];
+
+      function getAudioContext() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        if (!audioContext) audioContext = new AudioContextClass();
+        if (audioContext.state === "suspended") audioContext.resume();
+        return audioContext;
+      }
+
+      function tone(context, start, duration, frequency, endFrequency, volume, type = "sine") {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, start);
+        oscillator.frequency.exponentialRampToValueAtTime(endFrequency, start + duration);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(volume, start + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        oscillator.connect(gain).connect(context.destination);
+        oscillator.start(start);
+        oscillator.stop(start + duration + 0.01);
+      }
+
+      function playSyllablePop() {
+        const context = getAudioContext();
+        if (!context) return;
+        const now = context.currentTime;
+        tone(context, now, 0.075, 420, 230, 0.045, "sine");
+        tone(context, now, 0.045, 760, 510, 0.018, "triangle");
+      }
+
+      function playWordCelebration() {
+        const context = getAudioContext();
+        if (!context) return;
+        const now = context.currentTime + 0.035;
+        [523.25, 659.25, 783.99].forEach((frequency, index) =>
+          tone(context, now + index * 0.075, 0.13, frequency, frequency * 1.015, 0.04, "triangle")
+        );
+      }
+
+      function playFullScoreFanfare() {
+        const context = getAudioContext();
+        if (!context) return;
+        const now = context.currentTime;
+        const playBrightNote = (frequency, offset, duration, volume) => {
+          tone(context, now + offset, duration, frequency, frequency * 1.008, volume, "triangle");
+          tone(context, now + offset, duration, frequency * 2, frequency * 2.008, volume * 0.18, "sine");
+        };
+
+        // Aufsteigender C-Dur-Dreiklang: C5, E5, G5.
+        [523.25, 659.25, 783.99].forEach((frequency, index) =>
+          playBrightNote(frequency, index * 0.12, 0.17, 0.046)
+        );
+
+        // Derselbe strahlende C-Dur-Dreiklang zweimal im höheren Register.
+        [1046.5, 1318.51, 1567.98].forEach(frequency =>
+          playBrightNote(frequency, 0.42, 0.28, 0.031)
+        );
+        [1046.5, 1318.51, 1567.98].forEach(frequency =>
+          playBrightNote(frequency, 0.74, 0.5, 0.034)
+        );
+      }
+
+      const samePath = (first, second) =>
+        first.length === second.length && first.every((cell, index) => cell === second[index]);
+      const isPrefix = (prefix, path) =>
+        prefix.length <= path.length && prefix.every((cell, index) => cell === path[index]);
+      const colorFor = index => `hsl(${(index * 137.5 + 34) % 360} 78% 76%)`;
+
+      function clearSelection(wrong = false) {
+        const selectedCells = selection.map(index => cells[index]);
+        selectedCells.forEach(cell => cell.classList.remove("selected"));
+        if (wrong) {
+          selectedCells.forEach(cell => cell.classList.add("wrong"));
+          window.setTimeout(() => selectedCells.forEach(cell => cell.classList.remove("wrong")), 240);
+        }
+        selection = [];
+      }
+
+      function finishWord(wordIndex) {
+        const color = colorFor(wordIndex);
+        paths[wordIndex].forEach(index => {
+          cells[index].classList.remove("selected");
+          cells[index].classList.add("found");
+          cells[index].style.setProperty("--word-color", color);
+          cells[index].setAttribute("aria-pressed", "true");
+          cells[index].disabled = true;
+        });
+        stars[wordIndex].classList.add("found");
+        stars[wordIndex].style.setProperty("--word-color", color);
+        found.add(wordIndex);
+        selection = [];
+        score.setAttribute("aria-label", `${found.size} von ${paths.length} Wörtern gefunden`);
+        playWordCelebration();
+        if (found.size === paths.length) {
+          feedback.textContent = "Geschafft! Du hast alle Wörter gefunden! ★";
+          score.classList.add("complete");
+          window.setTimeout(playFullScoreFanfare, 340);
+        } else {
+          feedback.textContent = `Super! Noch ${paths.length - found.size}.`;
+        }
+      }
+
+      function chooseCell(index) {
+        if (cells[index].classList.contains("found")) return;
+        playSyllablePop();
+        if (selection.at(-1) === index) {
+          cells[index].classList.remove("selected");
+          selection.pop();
+          return;
+        }
+        if (selection.includes(index)) {
+          clearSelection(true);
+          feedback.textContent = "Starte noch einmal mit einer Silbe.";
+          return;
+        }
+        if (selection.length) {
+          const previous = selection.at(-1);
+          const previousRow = Math.floor(previous / columns);
+          const previousColumn = previous % columns;
+          const row = Math.floor(index / columns);
+          const column = index % columns;
+          const allowedStep = (column === previousColumn && Math.abs(row - previousRow) === 1)
+            || (row === previousRow && column === previousColumn + 1);
+          if (!allowedStep) clearSelection();
+        }
+        selection.push(index);
+        cells[index].classList.add("selected");
+        const match = paths.findIndex((path, wordIndex) => !found.has(wordIndex) && samePath(selection, path));
+        if (match >= 0) {
+          finishWord(match);
+          return;
+        }
+        const possible = paths.some((path, wordIndex) => !found.has(wordIndex) && isPrefix(selection, path));
+        if (!possible) {
+          clearSelection(true);
+          feedback.textContent = "Das war noch kein Wort. Versuch es weiter!";
+        } else {
+          feedback.textContent = "Weiter …";
+        }
+      }
+
+      cells.forEach((cell, index) => cell.addEventListener("click", () => chooseCell(index)));
+      return true;
+    }
+  </script>
+</body>
+</html>

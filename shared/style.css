@@ -1,0 +1,15 @@
+@font-face{font-family:"Baloo 2";src:url(fonts/baloo-2.woff2);font-weight:400 800;font-display:swap}
+@font-face{font-family:Nunito;src:url(fonts/nunito.woff2);font-weight:200 1000;font-display:swap}
+@font-face{font-family:ABeeZee;src:url(fonts/abeezee.woff2);font-display:swap}
+:root{--home-space:60px}
+#home-link{
+  box-sizing:border-box;position:fixed;top:8px;left:8px;z-index:100;
+  display:grid;place-items:center;width:44px;height:44px;
+  color:#182f4a;background:#fff;border:2px solid currentColor;border-radius:50%;
+  box-shadow:0 3px 0 #182f4a;touch-action:manipulation;
+}
+#home-link svg{width:26px;height:26px}
+#home-link:hover{background:#ffdf92}
+#home-link:focus-visible{outline:3px solid #ffbc26;outline-offset:3px}
+#home-link:active{transform:translateY(2px);box-shadow:0 1px 0 #182f4a}
+@media print{#home-link{display:none}}
