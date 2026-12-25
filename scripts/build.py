@@ -11,6 +11,18 @@ OUT = ROOT / 'dist'
 GAMES = json.loads((ROOT / 'games.json').read_text())
 HOME = '''<a id="home-link" href="../" title="Zur Spieleauswahl" aria-label="Zur Spieleauswahl"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M1 11 11 2q1-1 2 0l10 9-2 2-1-1v9h-6v-7h-4v7H4v-9l-1 1z"/></svg></a>'''
 
+def preload_fonts(page, *fonts):
+    # Discover fonts before stylesheet downloads, including on direct game visits.
+    prefix = '../' if page.parent != OUT else ''
+    links = []
+    for font in fonts:
+        path = f'shared/fonts/{font}.woff2'
+        if not (OUT / path).is_file():
+            raise FileNotFoundError(path)
+        links.append(f'<link rel="preload" href="{prefix}{path}" as="font" type="font/woff2" crossorigin>')
+    charset = '<meta charset="utf-8">'
+    page.write_text(page.read_text().replace(charset, '\n  '.join([charset, *links]), 1))
+
 def build_game(slug):
     src = ROOT / 'games' / slug
     dest = OUT / slug
@@ -71,6 +83,12 @@ def build():
           <span>{escape(game['title'])}<i aria-hidden="true"></i></span></a>''')
     page = OUT/'index.html'
     page.write_text(page.read_text().replace('<!-- games -->','\n'.join(cards)))
+    preload_fonts(page, 'baloo-2', 'nunito')
+    preload_fonts(OUT/'credits.html', 'nunito')
+    preload_fonts(OUT/'ampelspiel/index.html', 'nunito')
+    preload_fonts(OUT/'dinos/index.html', 'nunito', 'baloo-2')
+    preload_fonts(OUT/'zugspiel/index.html', 'baloo-2')
+    preload_fonts(OUT/'silbenwege/index.html', 'abeezee')
     files = sorted(p.relative_to(OUT).as_posix() for p in OUT.rglob('*') if p.is_file())
     digest = hashlib.sha256()
     for name in files:

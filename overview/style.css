@@ -13,6 +13,9 @@ nav a:active{transform:translateY(4px);box-shadow:0 2px #182f4a}
 :focus-visible{outline:4px solid #0064da;outline-offset:5px}
 footer{display:flex;justify-content:center;align-items:center;gap:4px 22px;flex-wrap:wrap;margin-top:3vh}
 footer a,button{color:#425774;font:inherit;padding:12px 4px;cursor:pointer;background:none;border:0;text-underline-offset:4px}
+/* Keep the credits link still while the service worker checks offline status. */
+#offline{width:15em;max-width:100%}
+#offline[hidden]{display:block;visibility:hidden}
 button::before{content:'↓ ';font-weight:900}
 button:disabled{cursor:default}
 #status{font-size:14px}
